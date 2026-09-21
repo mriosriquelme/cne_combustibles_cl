@@ -77,3 +77,26 @@ class StationSummary:
             "longitude": self.longitude,
             "google_maps_url": self.maps_url,
         }
+
+    def prices_by_fuel(
+        self, fuel_api_keys: dict[str, tuple[str, ...]]
+    ) -> dict[str, int]:
+        """Return a compact {fuel_key: price} map built from the raw API payload.
+
+        The raw ``prices`` payload nests a dict per fuel code; flattening it keeps
+        the map popup readable and the recorder payload small.
+        """
+        result: dict[str, int] = {}
+        for fuel_key, api_keys in fuel_api_keys.items():
+            for api_key in api_keys:
+                entry = self.prices.get(api_key)
+                if not isinstance(entry, dict):
+                    continue
+                try:
+                    price = float(entry.get("precio"))
+                except (TypeError, ValueError):
+                    continue
+                if price > 0:
+                    result[fuel_key] = round(price)
+                    break
+        return result

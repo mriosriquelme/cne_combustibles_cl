@@ -244,21 +244,19 @@ class CNENearestStationSensor(CNEBaseSensor):
 
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
-        """Return nearest and nearby station attributes."""
+        """Return the nearest station details.
+
+        The full ``nearby_stations`` list and the raw ``prices`` payload used to
+        live here; they are now published as ``geo_location`` entities so the
+        recorder does not store them on every state write.
+        """
         station = self.coordinator.data.nearest_station
-
-        attrs: dict[str, Any] = {
-            "nearby_stations": [
-                item.as_attribute_dict()
-                for item in self.coordinator.data.nearby_stations
-            ]
+        if station is None:
+            return {}
+        return {
+            **station.as_attribute_dict(),
+            "stations_on_map": len(self.coordinator.data.nearby_stations),
         }
-
-        if station:
-            attrs.update(station.as_attribute_dict())
-            attrs["prices"] = station.prices
-
-        return attrs
 
 
 class CNEStationsCountSensor(CNEBaseSensor):

@@ -36,13 +36,24 @@ BASE_URL = "https://api.cne.cl"
 LOGIN_ENDPOINT = "/api/login"
 STATIONS_ENDPOINT = "/api/v4/estaciones"
 
-PLATFORMS = ["sensor"]
+PLATFORMS = ["geo_location", "sensor"]
 
 UNIT_CLP_PER_LITRE = "CLP/L"
 UNIT_STATIONS = "estaciones"
 
 # Home Assistant rejects entity states longer than 255 characters.
 MAX_STATE_LENGTH = 255
+
+SERVICE_SEARCH_NEARBY = "buscar_cerca"
+ATTR_LOCATION_ENTITY = "location_entity"
+ATTR_LATITUDE = "latitude"
+ATTR_LONGITUDE = "longitude"
+ATTR_RADIUS_KM = "radius_km"
+ATTR_LIMIT = "limit"
+
+DEFAULT_SEARCH_LIMIT = 5
+MIN_SEARCH_LIMIT = 1
+MAX_SEARCH_LIMIT = 50
 
 # Display names live in strings.json / translations and icons in icons.json,
 # keyed by the sensor translation_key (fuel_<key> and fuel_<key>_location).

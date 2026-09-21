@@ -1,5 +1,32 @@
 # Changelog
 
+## 0.6.0
+
+### Corregido
+
+- **La integración dejaba de actualizar cuando expiraba el token.** La API de la
+  CNE responde con HTTP 200 y un cuerpo
+  `{"status": "Authorization Token not found"}` en vez de un 401, así que ni el
+  reintento con renovación de token ni el flujo de reautenticación llegaban a
+  dispararse y todos los sensores quedaban en `unavailable`. Ahora el error se
+  detecta por el contenido: se renueva el token automáticamente y, si vuelve a
+  fallar, se solicita reautenticación.
+
+### Añadido
+
+- **Estaciones en el mapa de Home Assistant.** Nueva plataforma `geo_location`
+  que publica las estaciones más cercanas del radio como entidades de mapa, con
+  la distancia como estado y los precios por combustible en los atributos. La
+  cantidad la controla la opción «Cantidad de estaciones en el Top».
+- Tests del aplanado de precios de la API.
+
+### Cambiado
+
+- **El sensor «Estación más cercana» ya no expone `nearby_stations` ni
+  `prices`.** Esa información ahora vive en las entidades de mapa, lo que evita
+  que el recorder guarde listas largas en cada actualización. Se añade
+  `stations_on_map` con la cantidad de estaciones publicadas.
+
 ## 0.5.0
 
 ### Corregido

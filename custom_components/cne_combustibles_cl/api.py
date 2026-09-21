@@ -18,6 +18,28 @@ from .exceptions import (
 _LOGGER = logging.getLogger(__name__)
 
 
+def api_error_message(payload: Any) -> str | None:
+    """Return the API's error text when the payload is an error envelope.
+
+    api.cne.cl answers with HTTP 200 and a body such as
+    ``{"status": "Authorization Token not found"}`` when the bearer token is
+    missing or expired, so the HTTP status code alone never reveals an
+    authentication problem.
+
+    Real payloads always nest dicts or lists (a list of stations, a dict of
+    stations keyed by code), so a flat dict whose values are all plain strings
+    is a message envelope rather than data.
+    """
+    if not isinstance(payload, dict) or not payload:
+        return None
+    if not all(isinstance(value, str) for value in payload.values()):
+        return None
+    status = payload.get("status")
+    if isinstance(status, str):
+        return status
+    return next(iter(payload.values()))
+
+
 class CNEApiClient:
     """Client for api.cne.cl."""
 
@@ -61,9 +83,17 @@ class CNEApiClient:
             ) from err
 
         token = payload.get("token") if isinstance(payload, dict) else None
-        if not token or not isinstance(token, str):
-            raise CNEInvalidResponseError("La respuesta de login no contiene token")
-        self._token = token
+        if isinstance(token, str) and token:
+            self._token = token
+            return
+
+        # A rejected login is also reported as HTTP 200 with a message body.
+        # This is checked only after ruling out a token, because a successful
+        # response is itself a flat dict of strings.
+        if (message := api_error_message(payload)) is not None:
+            raise CNEAuthenticationError(f"La CNE rechazó el login: {message}")
+
+        raise CNEInvalidResponseError("La respuesta de login no contiene token")
 
     async def async_get_stations(self) -> list[dict[str, Any]]:
         """Return all fuel stations, refreshing the token once on 401."""
@@ -99,6 +129,15 @@ class CNEApiClient:
                 raise CNEInvalidResponseError(
                     "La respuesta de estaciones no es JSON válido"
                 ) from err
+
+            # The API reports an expired token with HTTP 200 and a message body,
+            # so the status-code checks above never catch it.
+            if (message := api_error_message(payload)) is not None:
+                if attempt == 0:
+                    self._token = None
+                    await self.async_login()
+                    continue
+                raise CNEAuthenticationError(f"La CNE rechazó la consulta: {message}")
 
             if not isinstance(payload, list):
                 raise CNEInvalidResponseError(
