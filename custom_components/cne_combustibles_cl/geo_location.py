@@ -48,9 +48,7 @@ async def async_setup_entry(
     @callback
     def _async_add_new_stations() -> None:
         """Add map entities for stations that entered the radius."""
-        current = {
-            station.station_code for station in coordinator.data.nearby_stations
-        }
+        current = {station.station_code for station in coordinator.data.nearby_stations}
         new = current - known
         if not new:
             return
